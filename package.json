@@ -1,0 +1,34 @@
+{
+    "name": "smol-ecs-ts",
+    "version": "0.1.0",
+    "license": "UNLICENSED",
+    "description": "Simple TypeScript ECS",
+    "repository": "https://github.com/Vulae/smol-ecs-ts",
+    "author": "https://github.com/Vulae",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./src/index.ts",
+            "default": "./src/index.ts"
+        }
+    },
+    "types": "./src/index.ts",
+    "main": "./src/index.ts",
+    "files": [
+        "LICENSE",
+        "README.md",
+        "package.json",
+        "tsconfig.json",
+        "src/index.ts"
+    ],
+    "scripts": {
+        "test": "node --test \"**/*.test.ts\"",
+        "lint": "prettier --check .",
+        "format": "prettier --write ."
+    },
+    "devDependencies": {
+        "@types/node": "^26.0.0",
+        "prettier": "^3.00.0",
+        "typescript": "^6.0.0"
+    }
+}
