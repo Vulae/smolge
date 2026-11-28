@@ -15,24 +15,28 @@
 
 <script lang="ts">
     import { onMount } from 'svelte';
-    import * as ECS from 'smol-ecs-ts';
+    import * as smolge from 'smolge';
 
     onMount(() => {
         parent.postMessage({ type: 'init' }, '*');
     });
+
+    function require(module: string) {
+        if (module == 'smolge') {
+            return smolge;
+        } else {
+            throw new Error(`Module does not exist "${module}"`);
+        }
+    }
 </script>
 
 <svelte:window
     onmessage={(ev) => {
         const data: ToSandbox = ev.data;
         if (data.type != 'code') return;
-        // @ts-ignore
-        window.exports = {};
-        // @ts-ignore
-        window.ECS = ECS;
+        const fn = new Function('exports', 'require', data.code);
         try {
-            // https://rolldown.rs/guide/troubleshooting#avoiding-direct-eval
-            (0, eval)(data.code);
+            fn({}, require);
         } catch (err) {
             parent.postMessage({ type: 'error', error: err }, '*');
         }

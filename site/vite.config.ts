@@ -8,7 +8,7 @@ export default defineConfig({
         tailwindcss(),
         sveltekit({
             adapter: adapter(),
-            paths: { base: '/smol-ecs-ts' },
+            paths: { base: '/smolge' },
             compilerOptions: {
                 // Force runes mode for the project, except for libraries. Can be removed in svelte 6.
                 runes: ({ filename }) =>

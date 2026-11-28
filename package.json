@@ -1,9 +1,9 @@
 {
-    "name": "smol-ecs-ts",
+    "name": "smolge",
     "version": "0.1.0",
     "license": "UNLICENSED",
-    "description": "Simple TypeScript ECS",
-    "repository": "https://github.com/Vulae/smol-ecs-ts",
+    "description": "A collection of game making utilities in TypeScript",
+    "repository": "https://github.com/Vulae/smolge",
     "author": "https://github.com/Vulae",
     "type": "module",
     "exports": {
@@ -19,7 +19,9 @@
         "README.md",
         "package.json",
         "tsconfig.json",
-        "src/index.ts"
+        "src/index.ts",
+        "src/ecs.ts",
+        "src/input.ts"
     ],
     "scripts": {
         "test": "node --test \"src/*/*.test.ts\"",

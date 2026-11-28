@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import test from 'node:test';
-import * as ECS from 'smol-ecs-ts';
+import { ECS } from 'smolge';
 
 test.suite('simple ecs', () => {
     test('ecs resource', () => {

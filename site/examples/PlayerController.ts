@@ -1,4 +1,4 @@
-import * as ECS from 'smol-ecs-ts';
+import { ECS, Input } from 'smolge';
 
 class Position {
     public x: number;
@@ -42,60 +42,37 @@ class Sprite {
     );
 }
 
-class PlayerController {
-    private readonly keysNew: Set<string> = new Set();
-    private readonly keys: Set<string> = new Set();
-
-    public constructor() {
-        document.addEventListener('keydown', (ev) => {
-            this.keysNew.add(ev.code);
-            this.keys.add(ev.code);
-        });
-        document.addEventListener('keyup', (ev) => {
-            this.keys.delete(ev.code);
-        });
-    }
-
-    public isPressed(...keys: string[]): boolean {
-        return keys.some((key) => this.keys.has(key));
-    }
-
-    public justPressed(...keys: string[]): boolean {
-        return keys.some((key) => this.keysNew.has(key));
-    }
-
-    public static readonly SYSTEM_UPDATE_PLAYER_CONTROLLER = new ECS.System(
-        [PlayerController],
-        (controller) => {
-            controller.keysNew.clear();
-        }
-    );
-}
+class PlayerInput extends Input<'up' | 'down' | 'left' | 'right' | 'space'> {}
 
 class Player {
     public static readonly SYSTEM_UPDATE_PLAYER = new ECS.System(
-        [PlayerController, [Position, Sprite, Player]],
+        [PlayerInput, [Position, Sprite, Player]],
         (controller, entities) => {
             for (const entity of entities) {
                 const [position, sprite, _] = entity.components;
 
                 const SPEED: number = 0.1;
-                if (controller.isPressed('KeyW', 'ArrowUp')) {
+                if (controller.isPressed('up')) {
                     position.y -= SPEED;
                 }
-                if (controller.isPressed('KeyS', 'ArrowDown')) {
+                if (controller.isPressed('down')) {
                     position.y += SPEED;
                 }
-                if (controller.isPressed('KeyA', 'ArrowLeft')) {
+                if (controller.isPressed('left')) {
                     position.x -= SPEED;
                 }
-                if (controller.isPressed('KeyD', 'ArrowRight')) {
+                if (controller.isPressed('right')) {
                     position.x += SPEED;
                 }
 
-                if (controller.justPressed('Space')) {
+                if (controller.justPressed('space')) {
                     sprite.color = `hsl(${Math.random() * 360}deg, 100%, 50%)`;
                     sprite.shape = Math.random() > 0.5 ? 'circle' : 'square';
+                }
+
+                if (controller.justReleased('space')) {
+                    sprite.color = 'blue';
+                    sprite.shape = 'circle';
                 }
             }
         }
@@ -123,7 +100,12 @@ const world = new ECS.World(
         safetyChecks: true
     },
     {
-        update: [Player.SYSTEM_UPDATE_PLAYER, PlayerController.SYSTEM_UPDATE_PLAYER_CONTROLLER],
+        update: [
+            Player.SYSTEM_UPDATE_PLAYER,
+            new ECS.System([PlayerInput], (input) => {
+                input.update();
+            })
+        ],
         render: [SYSTEM_RENDER_SETUP, Sprite.SYSTEM_RENDER_SPRITE]
     }
 );
@@ -132,7 +114,24 @@ const canvas = document.querySelector('canvas')!;
 const ctx = canvas.getContext('2d')!;
 world.resourceSet(ctx);
 
-world.resourceSet(new PlayerController());
+world.resourceSet(
+    new PlayerInput(
+        {
+            keyElement: document.body
+        },
+        {
+            KeyW: 'up',
+            KeyS: 'down',
+            KeyA: 'left',
+            KeyD: 'right',
+            ArrowUp: 'up',
+            ArrowDown: 'down',
+            ArrowLeft: 'left',
+            ArrowRight: 'right',
+            Space: 'space'
+        }
+    )
+);
 
 world.entityCreate([new Position(0, 0), new Sprite(), new Player()]);
 
