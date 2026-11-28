@@ -1,13 +1,10 @@
-# [ECS](https://github.com/Vulae/smol-ecs-ts)
+# [smol-ecs-ts](https://github.com/Vulae/smol-ecs-ts)
 
 Simple TypeScript [ECS](https://en.wikipedia.org/wiki/Entity_component_system)
 
-# [License](#license)
+## [Examples](https://vulae.github.io/smol-ecs-ts/examples)
 
-[`MIT-0` / `MIT No Attribution`](./LICENSE)
-i.e. Literally do anything you want with it lmao
-
-# [Usage](#usage)
+## [Usage](#usage)
 
 ```TypeScript
 import * as ECS from 'smol-ecs-ts';
@@ -77,3 +74,8 @@ const render = () => {
 };
 render();
 ```
+
+## [License](#license)
+
+[`MIT-0` / `MIT No Attribution`](./LICENSE)
+i.e. Literally do anything you want with it lmao

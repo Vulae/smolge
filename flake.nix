@@ -16,6 +16,7 @@
                     buildInputs = (with pkgs; [
                         nodejs
                         typescript-language-server
+                        svelte-language-server
                         prettier
                     ]);
                 };
