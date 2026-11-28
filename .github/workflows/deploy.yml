@@ -13,12 +13,10 @@ jobs:
             - name: Perform Checkout
               uses: actions/checkout@v3
 
-            - name: Install Packages
-              run: npm install
-
             - name: Build
               run: |
                   cd site
+                  npm install
                   npm run build
 
             - name: Deploy
