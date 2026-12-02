@@ -8,6 +8,10 @@
     import { type FromSandbox } from './sandbox/+page.svelte';
     import prettierConfig from '../../../../prettier.config.js';
 
+    import RAW_LibDom from 'typescript/lib/lib.dom.d.ts?raw';
+    import RAW_LibEs2025 from 'typescript/lib/lib.es2025.full.d.ts?raw';
+    import RAW_Smolge from '../../../examples/smolge.d.ts?raw';
+
     import ExamplePlayerController from '../../../examples/PlayerController.ts?raw';
     import { createEditor } from './editor.js';
     import Console from './Console.svelte';
@@ -20,31 +24,69 @@
     let view = $state<EditorView>();
     let consoleElem = $state<Console>();
 
-    const transpile = (input: string): ts.Diagnostic[] => {
-        const transpiled = ts.transpileModule(input, {
-            compilerOptions: {
-                target: ts.ScriptTarget.ESNext,
-                module: ts.ModuleKind.CommonJS,
-                esModuleInterop: true,
-                strict: true,
-                removeComments: true
-                // inlineSourceMap: true,
-                // inlineSources: true,
-            },
-            reportDiagnostics: true
-        });
+    const indexFile: { text: string; version: number } = {
+        text: '',
+        version: 1
+    };
 
-        if (
-            (transpiled.diagnostics || []).every((diag) => {
-                diag.category != ts.DiagnosticCategory.Error;
-            })
-        ) {
-            if (output != transpiled.outputText) {
-                output = transpiled.outputText;
+    const files: Map<string, { text: string; version: number }> = new Map([
+        ['/lib.dom.d.ts', { text: RAW_LibDom, version: 1 }],
+        ['/lib.es2025.full.d.ts', { text: RAW_LibEs2025, version: 1 }],
+        ['/smolge.d.ts', { text: RAW_Smolge, version: 1 }],
+        ['/index.ts', indexFile]
+    ]);
+
+    const compilerOptions: ts.CompilerOptions = {
+        target: ts.ScriptTarget.ESNext,
+        module: ts.ModuleKind.CommonJS,
+        baseUrl: '/',
+        lib: ['lib.es2025.full.d.ts', 'lib.dom.d.ts'],
+        paths: {
+            smolge: ['/smolge.d.ts']
+        },
+        esModuleInterop: true,
+        strict: true,
+        removeComments: true
+        // inlineSourceMap: true,
+        // inlineSources: true,
+    };
+
+    const host: ts.LanguageServiceHost = {
+        getScriptFileNames: () => Array.from(files.keys()),
+        getScriptVersion: (filename) => String(files.get(filename)?.version ?? 0),
+        getScriptSnapshot: (filename) => {
+            const file = files.get(filename);
+            return file ? ts.ScriptSnapshot.fromString(file.text) : undefined;
+        },
+        getCurrentDirectory: () => '/',
+        getCompilationSettings: () => compilerOptions,
+        getDefaultLibFileName: () => '/lib.es2025.full.d.ts',
+        fileExists: (filename) => files.has(filename),
+        readFile: (filename) => files.get(filename)?.text
+    };
+
+    const service = ts.createLanguageService(host, ts.createDocumentRegistry());
+
+    const transpile = (input: string): readonly ts.Diagnostic[] => {
+        indexFile.text = input;
+        indexFile.version++;
+        const emit = service.getEmitOutput('/index.ts');
+
+        for (const file of emit.outputFiles) {
+            if (file.name == '/index.js') {
+                if (
+                    emit.diagnostics.every((diag) => {
+                        diag.category != ts.DiagnosticCategory.Error;
+                    })
+                ) {
+                    if (output != file.text) {
+                        output = file.text;
+                    }
+                }
             }
         }
 
-        return transpiled.diagnostics ?? [];
+        return emit.diagnostics;
     };
 
     onMount(() => {
@@ -75,6 +117,52 @@
                         message: ts.flattenDiagnosticMessageText(diag.messageText, '\n')
                     };
                 });
+            },
+            autocomplete: (ctx) => {
+                const currentCode = ctx.state.doc.toString();
+                const entry = files.get('/index.ts')!;
+                if (entry.text !== currentCode) {
+                    entry.text = currentCode;
+                    entry.version++;
+                }
+
+                const word = ctx.matchBefore(/\w*/);
+                if (!word || (word.from == word.to && !ctx.explicit)) {
+                    return null;
+                }
+
+                const completions = service.getCompletionsAtPosition('/index.ts', ctx.pos, {});
+                if (!completions) return null;
+
+                function mapTsKindToCodemirrorType(kind: ts.ScriptElementKind): string {
+                    switch (kind) {
+                        case ts.ScriptElementKind.memberFunctionElement:
+                        case ts.ScriptElementKind.functionElement:
+                            return 'function';
+                        case ts.ScriptElementKind.memberVariableElement:
+                        case ts.ScriptElementKind.variableElement:
+                        case ts.ScriptElementKind.constElement:
+                            return 'variable';
+                        case ts.ScriptElementKind.interfaceElement:
+                        case ts.ScriptElementKind.typeElement:
+                            return 'interface';
+                        case ts.ScriptElementKind.classElement:
+                            return 'class';
+                        case ts.ScriptElementKind.keyword:
+                            return 'keyword';
+                        default:
+                            return 'property';
+                    }
+                }
+
+                return {
+                    from: word.from,
+                    options: completions.entries.map((item) => ({
+                        label: item.name,
+                        type: mapTsKindToCodemirrorType(item.kind),
+                        boost: item.sortText ? -Number(item.sortText) : 0
+                    }))
+                };
             }
         });
         return () => {

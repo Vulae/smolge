@@ -12,9 +12,15 @@ import {
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { bracketMatching, codeFolding, foldGutter, foldKeymap } from '@codemirror/language';
-import { javascript } from '@codemirror/lang-javascript';
+import { javascript, javascriptLanguage } from '@codemirror/lang-javascript';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import {
+    autocompletion,
+    closeBrackets,
+    closeBracketsKeymap,
+    CompletionContext,
+    type CompletionResult
+} from '@codemirror/autocomplete';
 import { search, searchKeymap } from '@codemirror/search';
 import { linter, lintGutter } from '@codemirror/lint';
 import { Text, type ChangeSpec } from '@codemirror/state';
@@ -50,6 +56,7 @@ export function createEditor(opts: {
     initialDoc?: string | Text;
     format?: (input: string) => string | null | Promise<string | null>;
     lint?: (input: string) => readonly Diagnostic[] | null | Promise<readonly Diagnostic[] | null>;
+    autocomplete?: (ctx: CompletionContext) => CompletionResult | null;
 }): EditorView {
     const format = opts.format ?? (() => null);
     const formatWrapper: Command = ({ state, dispatch }) => {
@@ -76,6 +83,8 @@ export function createEditor(opts: {
         const text = state.doc.toString();
         return (await lint(text)) ?? [];
     };
+
+    const autocomplete = opts.autocomplete ?? (() => null);
 
     return new EditorView({
         doc: opts.initialDoc,
@@ -117,7 +126,10 @@ export function createEditor(opts: {
             linter(lintWrapper, {
                 delay: 1000
             }),
-            javascript({ typescript: true })
+            javascript({ typescript: true }),
+            javascriptLanguage.data.of({
+                autocomplete
+            })
         ]
     });
 }
