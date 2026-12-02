@@ -1,4 +1,4 @@
-import { DOMListenerHandler } from 'smolge';
+import { DOMListenerHandler } from './index.ts';
 
 // prettier-ignore
 type KeyCode =

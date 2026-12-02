@@ -1,4 +1,4 @@
-import { ECS, indexNumberArrayLerped, mapRange } from 'smolge';
+import { ECS, indexNumberArrayLerped, mapRange } from './index.ts';
 
 function now(): number {
     return performance.now() / 1000;

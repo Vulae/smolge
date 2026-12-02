@@ -1,69 +1,71 @@
-import { DEBUG_ATLAS, ECS, Input, Sprites, FrameInfo } from 'smolge';
-
-class Position {
-    public x: number;
-    public y: number;
-    public constructor(x: number, y: number) {
-        this.x = x;
-        this.y = y;
-    }
-}
-
-class Sprite {
-    public sprite: Sprites<typeof DEBUG_ATLAS>;
-    public constructor(sprite: Sprites<typeof DEBUG_ATLAS>) {
-        this.sprite = sprite;
-    }
-
-    public static readonly SYSTEM_RENDER_SPRITE = new ECS.System(
-        [CanvasRenderingContext2D, [Position, Sprite]],
-        (ctx, entities) => {
-            for (const entity of entities) {
-                const [position, sprite] = entity.components;
-                ctx.save();
-                ctx.translate(position.x, position.y);
-                DEBUG_ATLAS.sprite(ctx, sprite.sprite);
-                ctx.restore();
-            }
-        }
-    );
-}
+import { DEBUG_ATLAS, FrameInfo, Input, Sprites } from 'smolge';
 
 const RENDER_SCALE: number = 64;
 
-class PlayerInput extends Input<'up' | 'down' | 'left' | 'right' | 'change'> {}
+const canvas = document.querySelector('canvas')!;
+const ctx = canvas.getContext('2d')!;
+
+const frameInfo = new FrameInfo();
+
+const controller = new Input<'up' | 'down' | 'left' | 'right' | 'change'>(
+    {
+        keyElement: document.body,
+        pointerElement: canvas,
+        autoRequestPointerLock: true
+    },
+    {
+        KeyW: 'up',
+        KeyS: 'down',
+        KeyA: 'left',
+        KeyD: 'right',
+        ArrowUp: 'up',
+        ArrowDown: 'down',
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+        Space: 'change',
+        MousePrimary: 'change'
+    }
+);
 
 class Player {
-    public static readonly SYSTEM_UPDATE_PLAYER = new ECS.System(
-        [FrameInfo, PlayerInput, [Position, Sprite, Player]],
-        (frameInfo, controller, entities) => {
-            for (const entity of entities) {
-                const [position, sprite, _] = entity.components;
+    public x: number = 0;
+    public y: number = 0;
+    public sprite: Sprites<typeof DEBUG_ATLAS> = 'circle';
 
-                const SPEED: number = 2.5;
-                position.y -= Number(controller.isPressed('up')) * SPEED * frameInfo.dt;
-                position.y += Number(controller.isPressed('down')) * SPEED * frameInfo.dt;
-                position.x -= Number(controller.isPressed('left')) * SPEED * frameInfo.dt;
-                position.x += Number(controller.isPressed('right')) * SPEED * frameInfo.dt;
+    public update(): void {
+        const SPEED: number = 2.5;
+        player.y -= Number(controller.isPressed('up')) * SPEED * frameInfo.dt;
+        player.y += Number(controller.isPressed('down')) * SPEED * frameInfo.dt;
+        player.x -= Number(controller.isPressed('left')) * SPEED * frameInfo.dt;
+        player.x += Number(controller.isPressed('right')) * SPEED * frameInfo.dt;
 
-                if (controller.isPointerLocked()) {
-                    position.x += controller.dx / RENDER_SCALE;
-                    position.y += controller.dy / RENDER_SCALE;
-                }
-
-                if (controller.justPressed('change')) {
-                    const sprites = Object.keys(DEBUG_ATLAS.sprites) as Sprites<
-                        typeof DEBUG_ATLAS
-                    >[];
-                    sprite.sprite = sprites[Math.floor(Math.random() * sprites.length)]!;
-                }
-            }
+        if (controller.isPointerLocked()) {
+            player.x += controller.dx / RENDER_SCALE;
+            player.y += controller.dy / RENDER_SCALE;
         }
-    );
+
+        if (controller.justPressed('change')) {
+            const sprites = Object.keys(DEBUG_ATLAS.sprites) as Sprites<typeof DEBUG_ATLAS>[];
+            player.sprite = sprites[Math.floor(Math.random() * sprites.length)]!;
+        }
+    }
+
+    public render(): void {
+        DEBUG_ATLAS.sprite(ctx, player.sprite, player.x, player.y);
+    }
 }
 
-const SYSTEM_RENDER_SETUP = new ECS.System([CanvasRenderingContext2D], (ctx) => {
-    const canvas = ctx.canvas;
+const player = new Player();
+
+const render = () => {
+    // Init
+    frameInfo.startFrame();
+    controller.update();
+
+    // Update player
+    player.update();
+
+    // Init ctx
     if (canvas.width != canvas.clientWidth || canvas.height != canvas.clientHeight) {
         ctx.canvas.width = ctx.canvas.clientWidth;
         ctx.canvas.height = ctx.canvas.clientHeight;
@@ -72,67 +74,15 @@ const SYSTEM_RENDER_SETUP = new ECS.System([CanvasRenderingContext2D], (ctx) => 
     ctx.reset();
     ctx.imageSmoothingEnabled = false;
     ctx.scale(RENDER_SCALE, RENDER_SCALE);
-});
 
-const world = new ECS.World(
-    {
-        safetyChecks: true
-    },
-    {
-        render: [
-            new ECS.System([FrameInfo, PlayerInput], (frameInfo, input) => {
-                frameInfo.startFrame();
-                input.update();
-            }),
+    // Render player
+    player.render();
 
-            Player.SYSTEM_UPDATE_PLAYER,
+    // Debug
+    controller.render(ctx);
+    frameInfo.render(ctx);
 
-            SYSTEM_RENDER_SETUP,
-            Sprite.SYSTEM_RENDER_SPRITE,
-
-            new ECS.System(
-                [CanvasRenderingContext2D, FrameInfo, PlayerInput],
-                (ctx, input, frameInfo) => {
-                    input.render(ctx);
-                    frameInfo.render(ctx);
-                }
-            )
-        ]
-    }
-);
-
-const canvas = document.querySelector('canvas')!;
-const ctx = canvas.getContext('2d')!;
-world.resourceSet(ctx);
-
-world.resourceSet(new FrameInfo());
-
-world.resourceSet(
-    new PlayerInput(
-        {
-            keyElement: document.body,
-            pointerElement: canvas,
-            autoRequestPointerLock: true
-        },
-        {
-            KeyW: 'up',
-            KeyS: 'down',
-            KeyA: 'left',
-            KeyD: 'right',
-            ArrowUp: 'up',
-            ArrowDown: 'down',
-            ArrowLeft: 'left',
-            ArrowRight: 'right',
-            Space: 'change',
-            MousePrimary: 'change'
-        }
-    )
-);
-
-world.entityCreate([new Position(0, 0), new Sprite('circle'), new Player()]);
-
-const render = () => {
-    world.runStage('render');
+    // Next frame
     requestAnimationFrame(render);
 };
 render();

@@ -6,6 +6,7 @@ import adapter from '@sveltejs/adapter-static';
 import * as tsdown from 'tsdown';
 import path from 'path';
 import fs from 'fs';
+import { execSync } from 'child_process';
 
 function bundleTsLib(libDir: string, rootName: string, output: string): void {
     const seen: Set<string> = new Set();
@@ -41,6 +42,24 @@ function bundleTsLib(libDir: string, rootName: string, output: string): void {
     fs.writeFileSync(output, `/// <reference no-default-lib="true" />\n\n` + chunks.join('\n\n'));
 }
 
+async function buildSmolgeDefs(): Promise<void> {
+    // I hate this ecosystem.
+    // When I use tsc on the root dir, it builds and the definitions dont have private or @internal stuff.
+    // But for some reason, no matter what settings I use, tsdown will ALWAYS include those.
+    // So for now, I'm just doing it in 2 steps using tsc to build definitions, then tsdown to merge them.
+    execSync('cd .. && npx tsc --noEmit false --outDir ./build/');
+    await tsdown.build({
+        entry: {
+            smolge: '../build/index.d.ts'
+        },
+        outDir: './src/routes/examples/declarations/',
+        dts: {
+            dtsOnly: true
+        },
+        clean: false
+    });
+}
+
 export default defineConfig({
     plugins: [
         tailwindcss(),
@@ -61,33 +80,15 @@ export default defineConfig({
                     'es2025.full',
                     './src/routes/examples/declarations/lib.es2025.full.d.ts'
                 );
-                await tsdown.build({
-                    entry: {
-                        smolge: '../'
-                    },
-                    outDir: './src/routes/examples/declarations/',
-                    dts: {
-                        dtsOnly: true
-                    },
-                    clean: false
-                });
+                await buildSmolgeDefs();
             }
         },
         watchAndRun([
             {
                 name: 'autobuild example declaration smolge.d.ts',
                 watch: path.resolve('../src/**/*'),
-                run: () => {
-                    tsdown.build({
-                        entry: {
-                            smolge: '../'
-                        },
-                        outDir: './src/routes/examples/declarations/',
-                        dts: {
-                            dtsOnly: true
-                        },
-                        clean: false
-                    });
+                run: async () => {
+                    await buildSmolgeDefs();
                 },
                 delay: 1000,
                 watchKind: ['add', 'change', 'unlink']

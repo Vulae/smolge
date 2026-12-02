@@ -122,6 +122,8 @@
         </button>
     {:else if typeof value == 'symbol'}
         <span class="text-purple-400">{String(value)}</span>
+    {:else if Error.isError(value)}
+        <span class="text-red-400">{String(value)}</span>
     {:else if Array.isArray(value)}
         {#if isSmallValue(value)}
             <span class="text-orange-400">{`Array(${value.length}) [`}</span>

@@ -11,7 +11,8 @@ Includes:
 TODO:
 
 - Controller input
-- Saving & loading
+- Save/load system
+- ECS serialization & deserialization
 
 ## [Examples](https://vulae.github.io/smolge/examples)
 
