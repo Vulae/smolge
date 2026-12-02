@@ -124,7 +124,7 @@ export function createEditor(opts: {
             autocompletion(),
             lintGutter(),
             linter(lintWrapper, {
-                delay: 1000
+                delay: 250
             }),
             javascript({ typescript: true }),
             javascriptLanguage.data.of({

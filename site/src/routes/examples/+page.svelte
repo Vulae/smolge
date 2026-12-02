@@ -8,9 +8,8 @@
     import { type FromSandbox } from './sandbox/+page.svelte';
     import prettierConfig from '../../../../prettier.config.js';
 
-    import RAW_LibDom from 'typescript/lib/lib.dom.d.ts?raw';
-    import RAW_LibEs2025 from 'typescript/lib/lib.es2025.full.d.ts?raw';
-    import RAW_Smolge from '../../../examples/smolge.d.ts?raw';
+    import RAW_LibEs2025Full from './declarations/lib.es2025.full.d.ts?raw';
+    import RAW_Smolge from './declarations/smolge.d.mts?raw';
 
     import ExamplePlayerController from '../../../examples/PlayerController.ts?raw';
     import { createEditor } from './editor.js';
@@ -30,8 +29,7 @@
     };
 
     const files: Map<string, { text: string; version: number }> = new Map([
-        ['/lib.dom.d.ts', { text: RAW_LibDom, version: 1 }],
-        ['/lib.es2025.full.d.ts', { text: RAW_LibEs2025, version: 1 }],
+        ['/lib.es2025.full.d.ts', { text: RAW_LibEs2025Full, version: 1 }],
         ['/smolge.d.ts', { text: RAW_Smolge, version: 1 }],
         ['/index.ts', indexFile]
     ]);
@@ -40,11 +38,10 @@
         target: ts.ScriptTarget.ESNext,
         module: ts.ModuleKind.CommonJS,
         baseUrl: '/',
-        lib: ['lib.es2025.full.d.ts', 'lib.dom.d.ts'],
+        lib: ['lib.es2025.full.d.ts'],
         paths: {
             smolge: ['/smolge.d.ts']
         },
-        esModuleInterop: true,
         strict: true,
         removeComments: true
         // inlineSourceMap: true,
@@ -67,7 +64,30 @@
 
     const service = ts.createLanguageService(host, ts.createDocumentRegistry());
 
-    const transpile = (input: string): readonly ts.Diagnostic[] => {
+    const program = service.getProgram()!;
+    const sf = program.getSourceFile('/lib.es2025.full.d.ts')!;
+
+    const names = sf.statements
+        .filter((s) => ts.isInterfaceDeclaration(s) || ts.isVariableStatement(s))
+        .map((s) =>
+            ts.isInterfaceDeclaration(s)
+                ? s.name.text
+                : s.declarationList.declarations.map((d) => d.name.getText()).join(',')
+        );
+
+    console.log({
+        statementCount: sf.statements.length,
+        isModule: ts.isExternalModule(sf), // must be false
+        hasArrayInterface: names.includes('Array'),
+        hasArrayVar: names.includes('Array'), // from the var declaration
+        syntaxErrors: program
+            .getSyntacticDiagnostics(sf)
+            .slice(0, 5)
+            .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
+        firstStatementKinds: sf.statements.slice(0, 5).map((s) => ts.SyntaxKind[s.kind])
+    });
+
+    const transpile = (input: string): void => {
         indexFile.text = input;
         indexFile.version++;
         const emit = service.getEmitOutput('/index.ts');
@@ -85,8 +105,16 @@
                 }
             }
         }
+    };
 
-        return emit.diagnostics;
+    const diagnostics = (input: string): readonly ts.Diagnostic[] => {
+        indexFile.text = input;
+        indexFile.version++;
+        return [
+            ...service.getSyntacticDiagnostics('/index.ts'),
+            ...service.getSemanticDiagnostics('/index.ts'),
+            ...service.getSuggestionDiagnostics('/index.ts')
+        ];
     };
 
     onMount(() => {
@@ -95,14 +123,16 @@
             initialDoc: code,
             parent: element!,
             format: async (input) => {
-                return await prettier.format(input, {
+                const formatted = await prettier.format(input, {
                     ...prettierConfig,
                     plugins: [prettierPluginTypescript, prettierPluginEstree],
                     parser: 'typescript'
                 });
+                transpile(formatted);
+                return formatted;
             },
             lint: (input) => {
-                return transpile(input).map((diag) => {
+                return diagnostics(input).map((diag) => {
                     return {
                         from: diag.start ?? 0,
                         to: (diag.start ?? 0) + (diag.length ?? 0),

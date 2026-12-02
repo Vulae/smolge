@@ -1,4 +1,4 @@
 node_modules/
 .svelte-kit/
 site/build/
-site/examples/smolge.d.ts
+site/src/routes/examples/declarations
