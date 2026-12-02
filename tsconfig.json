@@ -3,8 +3,6 @@
         "target": "esnext",
         "module": "esnext",
         "moduleResolution": "bundler",
-        // FIXME: ????? Why is this needed, docs says it shouldn't be.
-        "types": ["node"],
         "noEmit": true,
         "allowImportingTsExtensions": true,
         "verbatimModuleSyntax": true,
