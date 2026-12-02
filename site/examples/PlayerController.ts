@@ -1,4 +1,4 @@
-import { ECS, Input } from 'smolge';
+import { DEBUG_ATLAS, ECS, Input, Sprites, FrameInfo } from 'smolge';
 
 class Position {
     public x: number;
@@ -10,22 +10,9 @@ class Position {
 }
 
 class Sprite {
-    public color: string;
-    public shape: 'square' | 'circle';
-    public constructor(color: string = 'blue', shape: 'square' | 'circle' = 'circle') {
-        this.color = color;
-        this.shape = shape;
-    }
-
-    public render(ctx: CanvasRenderingContext2D): void {
-        ctx.fillStyle = this.color;
-        if (this.shape == 'square') {
-            ctx.fillRect(0, 0, 1, 1);
-        } else if (this.shape == 'circle') {
-            ctx.beginPath();
-            ctx.arc(0.5, 0.5, 0.5, 0, 2 * Math.PI);
-            ctx.fill();
-        }
+    public sprite: Sprites<typeof DEBUG_ATLAS>;
+    public constructor(sprite: Sprites<typeof DEBUG_ATLAS>) {
+        this.sprite = sprite;
     }
 
     public static readonly SYSTEM_RENDER_SPRITE = new ECS.System(
@@ -35,44 +22,40 @@ class Sprite {
                 const [position, sprite] = entity.components;
                 ctx.save();
                 ctx.translate(position.x, position.y);
-                sprite.render(ctx);
+                DEBUG_ATLAS.sprite(ctx, sprite.sprite);
                 ctx.restore();
             }
         }
     );
 }
 
-class PlayerInput extends Input<'up' | 'down' | 'left' | 'right' | 'space'> {}
+const RENDER_SCALE: number = 64;
+
+class PlayerInput extends Input<'up' | 'down' | 'left' | 'right' | 'change'> {}
 
 class Player {
     public static readonly SYSTEM_UPDATE_PLAYER = new ECS.System(
-        [PlayerInput, [Position, Sprite, Player]],
-        (controller, entities) => {
+        [FrameInfo, PlayerInput, [Position, Sprite, Player]],
+        (frameInfo, controller, entities) => {
             for (const entity of entities) {
                 const [position, sprite, _] = entity.components;
 
-                const SPEED: number = 0.1;
-                if (controller.isPressed('up')) {
-                    position.y -= SPEED;
-                }
-                if (controller.isPressed('down')) {
-                    position.y += SPEED;
-                }
-                if (controller.isPressed('left')) {
-                    position.x -= SPEED;
-                }
-                if (controller.isPressed('right')) {
-                    position.x += SPEED;
+                const SPEED: number = 2.5;
+                position.y -= Number(controller.isPressed('up')) * SPEED * frameInfo.dt;
+                position.y += Number(controller.isPressed('down')) * SPEED * frameInfo.dt;
+                position.x -= Number(controller.isPressed('left')) * SPEED * frameInfo.dt;
+                position.x += Number(controller.isPressed('right')) * SPEED * frameInfo.dt;
+
+                if (controller.isPointerLocked()) {
+                    position.x += controller.dx / RENDER_SCALE;
+                    position.y += controller.dy / RENDER_SCALE;
                 }
 
-                if (controller.justPressed('space')) {
-                    sprite.color = `hsl(${Math.random() * 360}deg, 100%, 50%)`;
-                    sprite.shape = Math.random() > 0.5 ? 'circle' : 'square';
-                }
-
-                if (controller.justReleased('space')) {
-                    sprite.color = 'blue';
-                    sprite.shape = 'circle';
+                if (controller.justPressed('change')) {
+                    const sprites = Object.keys(DEBUG_ATLAS.sprites) as Sprites<
+                        typeof DEBUG_ATLAS
+                    >[];
+                    sprite.sprite = sprites[Math.floor(Math.random() * sprites.length)]!;
                 }
             }
         }
@@ -87,12 +70,8 @@ const SYSTEM_RENDER_SETUP = new ECS.System([CanvasRenderingContext2D], (ctx) => 
     }
 
     ctx.reset();
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = 'black';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.scale(32, 32);
+    ctx.imageSmoothingEnabled = false;
+    ctx.scale(RENDER_SCALE, RENDER_SCALE);
 });
 
 const world = new ECS.World(
@@ -100,13 +79,25 @@ const world = new ECS.World(
         safetyChecks: true
     },
     {
-        update: [
-            Player.SYSTEM_UPDATE_PLAYER,
-            new ECS.System([PlayerInput], (input) => {
+        render: [
+            new ECS.System([FrameInfo, PlayerInput], (frameInfo, input) => {
+                frameInfo.startFrame();
                 input.update();
-            })
-        ],
-        render: [SYSTEM_RENDER_SETUP, Sprite.SYSTEM_RENDER_SPRITE]
+            }),
+
+            Player.SYSTEM_UPDATE_PLAYER,
+
+            SYSTEM_RENDER_SETUP,
+            Sprite.SYSTEM_RENDER_SPRITE,
+
+            new ECS.System(
+                [CanvasRenderingContext2D, FrameInfo, PlayerInput],
+                (ctx, input, frameInfo) => {
+                    input.render(ctx);
+                    frameInfo.render(ctx);
+                }
+            )
+        ]
     }
 );
 
@@ -114,10 +105,14 @@ const canvas = document.querySelector('canvas')!;
 const ctx = canvas.getContext('2d')!;
 world.resourceSet(ctx);
 
+world.resourceSet(new FrameInfo());
+
 world.resourceSet(
     new PlayerInput(
         {
-            keyElement: document.body
+            keyElement: document.body,
+            pointerElement: canvas,
+            autoRequestPointerLock: true
         },
         {
             KeyW: 'up',
@@ -128,19 +123,16 @@ world.resourceSet(
             ArrowDown: 'down',
             ArrowLeft: 'left',
             ArrowRight: 'right',
-            Space: 'space'
+            Space: 'change',
+            MousePrimary: 'change'
         }
     )
 );
 
-world.entityCreate([new Position(0, 0), new Sprite(), new Player()]);
-
-setInterval(() => {
-    world.runStage('update');
-}, 1000 / 30);
+world.entityCreate([new Position(0, 0), new Sprite('circle'), new Player()]);
 
 const render = () => {
-    requestAnimationFrame(render);
     world.runStage('render');
+    requestAnimationFrame(render);
 };
 render();

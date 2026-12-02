@@ -5,7 +5,13 @@ A collection of game making utilities in TypeScript.
 Includes:
 
 - Simple [Entity Component System](https://en.wikipedia.org/wiki/Entity_component_system)
-- Keyboard Input (TODO: Mouse & controller input)
+- Keyboard & mouse input
+- Texture atlas
+
+TODO:
+
+- Controller input
+- Saving & loading
 
 ## [Examples](https://vulae.github.io/smolge/examples)
 

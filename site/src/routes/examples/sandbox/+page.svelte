@@ -56,6 +56,11 @@
             return name ? `<object: ${name}>` : `<object>`;
         }
 
+        if(value instanceof Event) {
+            // TODO: Display data!
+            return `<event: ${value.type}>`;
+        }
+
         if (value instanceof Element) {
             return `<element: ${value.tagName}>`;
         }

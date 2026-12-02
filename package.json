@@ -19,9 +19,8 @@
         "README.md",
         "package.json",
         "tsconfig.json",
-        "src/index.ts",
-        "src/ecs.ts",
-        "src/input.ts"
+        "src/**/*.ts",
+        "!src/**/*.test.ts"
     ],
     "scripts": {
         "test": "node --test \"src/*/*.test.ts\"",
