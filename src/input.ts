@@ -234,7 +234,10 @@ export class Input<const Input extends string> {
      * Will take up area a width of 1, and height depending on the amount of inputs.
      * @param autoPosition Automatically transforms ctx to display at bottom left of canvas.
      */
-    public render(ctx: CanvasRenderingContext2D, autoPosition: boolean = true): void {
+    public render(
+        ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+        autoPosition: boolean = true
+    ): void {
         ctx.save();
 
         if (autoPosition) {
