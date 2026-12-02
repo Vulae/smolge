@@ -64,29 +64,6 @@
 
     const service = ts.createLanguageService(host, ts.createDocumentRegistry());
 
-    const program = service.getProgram()!;
-    const sf = program.getSourceFile('/lib.es2025.full.d.ts')!;
-
-    const names = sf.statements
-        .filter((s) => ts.isInterfaceDeclaration(s) || ts.isVariableStatement(s))
-        .map((s) =>
-            ts.isInterfaceDeclaration(s)
-                ? s.name.text
-                : s.declarationList.declarations.map((d) => d.name.getText()).join(',')
-        );
-
-    console.log({
-        statementCount: sf.statements.length,
-        isModule: ts.isExternalModule(sf), // must be false
-        hasArrayInterface: names.includes('Array'),
-        hasArrayVar: names.includes('Array'), // from the var declaration
-        syntaxErrors: program
-            .getSyntacticDiagnostics(sf)
-            .slice(0, 5)
-            .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
-        firstStatementKinds: sf.statements.slice(0, 5).map((s) => ts.SyntaxKind[s.kind])
-    });
-
     const transpile = (input: string): void => {
         indexFile.text = input;
         indexFile.version++;
