@@ -47,7 +47,7 @@ async function buildSmolgeDefs(): Promise<void> {
     // When I use tsc on the root dir, it builds and the definitions dont have private or @internal stuff.
     // But for some reason, no matter what settings I use, tsdown will ALWAYS include those.
     // So for now, I'm just doing it in 2 steps using tsc to build definitions, then tsdown to merge them.
-    execSync('cd .. && npx tsc --noEmit false --outDir ./build/');
+    execSync('npx tsc --project ../ --noEmit false --outdir ../build/');
     await tsdown.build({
         entry: {
             smolge: '../build/index.d.ts'
