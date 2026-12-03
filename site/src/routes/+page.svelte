@@ -2,6 +2,6 @@
     import { onMount } from 'svelte';
 
     onMount(() => {
-        location.pathname = '/smolge/examples/';
+        location.pathname = '/smolge/examples';
     });
 </script>
