@@ -34,24 +34,24 @@ class Player {
 
     public update(): void {
         const SPEED: number = 2.5;
-        player.y -= Number(controller.isPressed('up')) * SPEED * frameInfo.dt;
-        player.y += Number(controller.isPressed('down')) * SPEED * frameInfo.dt;
-        player.x -= Number(controller.isPressed('left')) * SPEED * frameInfo.dt;
-        player.x += Number(controller.isPressed('right')) * SPEED * frameInfo.dt;
+        this.y -= Number(controller.isPressed('up')) * SPEED * frameInfo.dt;
+        this.y += Number(controller.isPressed('down')) * SPEED * frameInfo.dt;
+        this.x -= Number(controller.isPressed('left')) * SPEED * frameInfo.dt;
+        this.x += Number(controller.isPressed('right')) * SPEED * frameInfo.dt;
 
         if (controller.isPointerLocked()) {
-            player.x += controller.dx / RENDER_SCALE;
-            player.y += controller.dy / RENDER_SCALE;
+            this.x += controller.dx / RENDER_SCALE;
+            this.y += controller.dy / RENDER_SCALE;
         }
 
         if (controller.justPressed('change')) {
             const sprites = Object.keys(DEBUG_ATLAS.sprites) as Sprites<typeof DEBUG_ATLAS>[];
-            player.sprite = sprites[Math.floor(Math.random() * sprites.length)]!;
+            this.sprite = sprites[Math.floor(Math.random() * sprites.length)]!;
         }
     }
 
     public render(): void {
-        DEBUG_ATLAS.sprite(ctx, player.sprite, player.x, player.y);
+        DEBUG_ATLAS.sprite(ctx, this.sprite, this.x, this.y);
     }
 }
 
