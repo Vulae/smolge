@@ -324,6 +324,7 @@
                 <span class="size-1.5 rounded-full bg-zinc-200"></span>
             {/snippet}
             <select
+                name="keybinds"
                 class="cursor-pointer rounded-sm border border-slate-950 bg-slate-900 px-2 py-1"
                 onchange={(ev) => (ev.currentTarget.value = 'init')}
             >
@@ -331,30 +332,32 @@
                 <option>Ctrl + S : Run</option>
             </select>
             {@render dot()}
-            <label for="example">Example: </label>
-            <select
-                name="example"
-                bind:value={selectedExample}
-                onchange={() => {
-                    const code = examples[selectedExample];
-                    updateIndexFile(code);
-                    transpile();
-                    view?.dispatch({
-                        changes: {
-                            from: 0,
-                            to: view.state.doc.length,
-                            insert: code
-                        }
-                    });
-                }}
-                class="cursor-pointer rounded-sm border border-slate-950 bg-slate-900 px-2 py-1"
-            >
-                {#each Object.keys(examples) as key (key)}
-                    <option value={key}>{key}</option>
-                {/each}
-            </select>
+            <label>
+                Example:
+                <select
+                    name="example"
+                    bind:value={selectedExample}
+                    onchange={() => {
+                        const code = examples[selectedExample];
+                        updateIndexFile(code);
+                        transpile();
+                        view?.dispatch({
+                            changes: {
+                                from: 0,
+                                to: view.state.doc.length,
+                                insert: code
+                            }
+                        });
+                    }}
+                    class="cursor-pointer rounded-sm border border-slate-950 bg-slate-900 px-2 py-1"
+                >
+                    {#each Object.keys(examples) as key (key)}
+                        <option value={key}>{key}</option>
+                    {/each}
+                </select>
+            </label>
         </div>
-        <div class="max-h-full overflow-y-scroll" bind:this={element}></div>
+        <div class="overflow-hidden" bind:this={element}></div>
     </div>
     <div class="grid h-full max-h-screen grid-rows-2">
         {#key output}
@@ -372,3 +375,27 @@
         <Console bind:this={consoleElem} />
     </div>
 </div>
+
+<style>
+    @reference "../layout.css";
+
+    * {
+        @apply scrollbar-thin scrollbar-thumb-mist-700 scrollbar-track-mist-950;
+    }
+
+    *::-webkit-scrollbar {
+        @apply size-2;
+    }
+
+    *::-webkit-scrollbar-track {
+        @apply bg-mist-950;
+    }
+
+    *::-webkit-scrollbar-thumb {
+        @apply rounded-full border-2 border-mist-950 bg-mist-700;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+        @apply bg-mist-600;
+    }
+</style>

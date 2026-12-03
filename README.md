@@ -13,6 +13,7 @@ TODO:
 - Controller input
 - Save/load system
 - ECS serialization & deserialization
+- 2d camera controller
 
 ## [Examples](https://vulae.github.io/smolge/examples)
 

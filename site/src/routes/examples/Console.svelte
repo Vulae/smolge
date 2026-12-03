@@ -359,7 +359,7 @@
 {/snippet}
 
 <div>
-    <div class="flex max-h-full w-full flex-col-reverse overflow-y-scroll">
+    <div class="flex max-h-full w-full flex-col-reverse overflow-y-auto">
         <ol
             class="bg-zinc-950 font-mono text-zinc-100 selection:bg-sky-500/30 selection:text-sky-100"
         >

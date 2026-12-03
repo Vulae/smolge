@@ -213,6 +213,7 @@ export class Input<const Input extends string> {
             self._y = ev.offsetY;
             // FIXME: For some reason ev.movement is wayyy wrong if pointer locked or not.
             // I tried changing { unadjustedMovement } but that doesn't make a difference.
+            // Only wrong on firefox too, chromium is just fine.
             self.dxAcc += ev.movementX;
             self.dyAcc += ev.movementY;
         });
