@@ -1,4 +1,4 @@
-import { DOMListenerHandler } from './index.ts';
+import { ctxCleanup, DOMListenerHandler } from './index.ts';
 
 // prettier-ignore
 type KeyCode =
@@ -240,6 +240,8 @@ export class Input<const Input extends string> {
         autoPosition: boolean = true
     ): void {
         ctx.save();
+
+        ctxCleanup(ctx, { transform: false });
 
         if (autoPosition) {
             const scale = Math.min(Math.min(ctx.canvas.width, ctx.canvas.height) / 4, 128);

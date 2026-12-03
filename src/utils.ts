@@ -109,3 +109,78 @@ export class DOMListenerHandler {
         this.listeners.clear();
     }
 }
+
+/**
+ * Cleanup canvas ctx state.
+ * Does NOT change the save/restore stack!
+ * Does NOT clear the image buffer!
+ */
+export function ctxCleanup(
+    ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+    opts: {
+        direction?: boolean;
+        fillStyle?: boolean;
+        filter?: boolean;
+        font?: boolean;
+        fontKerning?: boolean;
+        fontStretch?: boolean;
+        fontVariantCaps?: boolean;
+        globalAlpha?: boolean;
+        globalCompositeOperation?: boolean;
+        imageSmoothingEnabled?: boolean;
+        imageSmoothingQuality?: boolean;
+        lang?: boolean;
+        letterSpacing?: boolean;
+        lineCap?: boolean;
+        lineDashOffset?: boolean;
+        lineJoin?: boolean;
+        lineWidth?: boolean;
+        miterLimit?: boolean;
+        shadowBlur?: boolean;
+        shadowColor?: boolean;
+        shadowOffset?: boolean;
+        strokeStyle?: boolean;
+        textAlign?: boolean;
+        textBaseline?: boolean;
+        textRendering?: boolean;
+        wordSpacing?: boolean;
+
+        transform?: boolean;
+        path?: boolean;
+        lineDash?: boolean;
+    } = {}
+): void {
+    if (opts.direction ?? true) ctx.direction = 'inherit';
+    if (opts.fillStyle ?? true) ctx.fillStyle = 'black';
+    if (opts.filter ?? true) ctx.filter = 'none';
+    if (opts.font ?? true) ctx.font = '10px sans-serif';
+    if (opts.fontStretch ?? true) ctx.fontStretch = 'normal';
+    if (opts.fontVariantCaps ?? true) ctx.fontVariantCaps = 'normal';
+    if (opts.globalAlpha ?? true) ctx.globalAlpha = 1;
+    if (opts.globalCompositeOperation ?? true) ctx.globalCompositeOperation = 'source-over';
+    if (opts.imageSmoothingEnabled ?? true) ctx.imageSmoothingEnabled = true;
+    if (opts.imageSmoothingQuality ?? true) ctx.imageSmoothingQuality = 'low';
+    // @ts-ignore
+    if (opts.lang ?? true) ctx.lang = 'inherit';
+    if (opts.letterSpacing ?? true) ctx.letterSpacing = '0px';
+    if (opts.lineCap ?? true) ctx.lineCap = 'butt';
+    if (opts.lineDashOffset ?? true) ctx.lineDashOffset = 0;
+    if (opts.lineJoin ?? true) ctx.lineJoin = 'miter';
+    if (opts.lineWidth ?? true) ctx.lineWidth = 1.0;
+    if (opts.miterLimit ?? true) ctx.miterLimit = 10;
+    if (opts.shadowBlur ?? true) ctx.shadowBlur = 0;
+    if (opts.shadowColor ?? true) ctx.shadowColor = 'transparent';
+    if (opts.shadowOffset ?? true) {
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+    }
+    if (opts.strokeStyle ?? true) ctx.strokeStyle = 'black';
+    if (opts.textAlign ?? true) ctx.textAlign = 'start';
+    if (opts.textBaseline ?? true) ctx.textBaseline = 'alphabetic';
+    if (opts.textRendering ?? true) ctx.textRendering = 'auto';
+    if (opts.wordSpacing ?? true) ctx.wordSpacing = '0px';
+
+    if (opts.transform ?? true) ctx.resetTransform();
+    if (opts.path ?? true) ctx.beginPath();
+    if (opts.lineDash ?? true) ctx.setLineDash([]);
+}

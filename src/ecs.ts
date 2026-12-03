@@ -462,14 +462,8 @@ type SystemQueryCallbackFn<T extends SystemQuery> = (
 export class System<const T extends SystemQuery> {
     public readonly query: T;
     public readonly callbackfn: SystemQueryCallbackFn<T>;
-    public readonly identifier: string | null;
-    public constructor(
-        query: T,
-        callbackfn: SystemQueryCallbackFn<T>,
-        identifier: string | null = null
-    ) {
+    public constructor(query: T, callbackfn: SystemQueryCallbackFn<T>) {
         this.query = query;
         this.callbackfn = callbackfn;
-        this.identifier = identifier;
     }
 }

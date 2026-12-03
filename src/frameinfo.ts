@@ -1,4 +1,4 @@
-import { indexNumberArrayLerped, mapRange } from './index.ts';
+import { ctxCleanup, indexNumberArrayLerped, mapRange } from './index.ts';
 
 function now(): number {
     return performance.now() / 1000;
@@ -62,6 +62,8 @@ export class FrameInfo {
         autoPosition: boolean = true
     ): void {
         ctx.save();
+
+        ctxCleanup(ctx, { transform: false });
 
         if (autoPosition) {
             const scale = Math.min(Math.min(ctx.canvas.width / 2, ctx.canvas.height) / 4, 192);
