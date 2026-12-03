@@ -18,9 +18,7 @@ class Sprite {
     public static readonly SYSTEM_RENDER_SPRITE = new ECS.System(
         [CanvasRenderingContext2D, [Position, Sprite]],
         (ctx, entities) => {
-            for (const entity of entities) {
-                const [position, sprite] = entity.components;
-                ctx.save();
+            for (const [position, sprite] of entities.components()) {
                 DEBUG_ATLAS.sprite(ctx, sprite.sprite, position.x, position.y);
             }
         }
@@ -35,9 +33,7 @@ class Player {
     public static readonly SYSTEM_UPDATE_PLAYER = new ECS.System(
         [FrameInfo, PlayerInput, [Position, Sprite, Player]],
         (frameInfo, controller, entities) => {
-            for (const entity of entities) {
-                const [position, sprite, _] = entity.components;
-
+            for (const [position, sprite, _] of entities.components()) {
                 const SPEED: number = 2.5;
                 position.y -= Number(controller.isPressed('up')) * SPEED * frameInfo.dt;
                 position.y += Number(controller.isPressed('down')) * SPEED * frameInfo.dt;

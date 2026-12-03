@@ -152,7 +152,7 @@ export class World<const Stages extends string = string> {
         return resource;
     }
 
-    public resourcesIter(): IteratorObject<Instance> {
+    public resourcesIter(): Iterator<Instance> {
         return this.resources.values();
     }
 
@@ -297,7 +297,7 @@ export class World<const Stages extends string = string> {
     public entities<const T extends Constructor[]>(
         query: T,
         callbackfn?: (...components: InstancesFrom<T>) => unknown
-    ): Entity<InstancesFrom<T>>[] {
+    ): Entities<InstancesFrom<T>> {
         const entities = [];
         for (const id of this.ids.values()) {
             const components = this.entityExtractComponents(id, query);
@@ -305,7 +305,7 @@ export class World<const Stages extends string = string> {
             callbackfn?.(...components);
             entities.push(new Entity(this, id, components));
         }
-        return entities;
+        return new Entities(this, entities);
     }
 
     /**
@@ -364,7 +364,10 @@ export class World<const Stages extends string = string> {
     }
 }
 
-export class Entity<const T extends Instance[]> {
+/**
+ * An entity in the world, with components extracted.
+ */
+export class Entity<const T extends readonly Instance[]> {
     public readonly world: World;
     public readonly id: number;
     public readonly components: T;
@@ -420,12 +423,36 @@ export class Entity<const T extends Instance[]> {
     }
 }
 
+/**
+ * A collection of entities in the world, with components extracted.
+ */
+export class Entities<const T extends readonly Instance[]> {
+    public readonly world: World;
+    public readonly entities: readonly Entity<T>[];
+
+    /** @internal */
+    public constructor(world: World, entities: Entity<T>[]) {
+        this.world = world;
+        this.entities = entities;
+    }
+
+    public *[Symbol.iterator](): Generator<Entity<T>> {
+        yield* this.entities;
+    }
+
+    public *components(): Generator<T> {
+        for (const entity of this.entities) {
+            yield entity.components;
+        }
+    }
+}
+
 type SystemQuery = (Constructor[] | Constructor)[];
 
 type SystemQueryCallbackFn<T extends SystemQuery> = (
     ...args: {
         [K in keyof T]: T[K] extends Constructor[]
-            ? Entity<InstancesFrom<T[K]>>[]
+            ? Entities<InstancesFrom<T[K]>>
             : T[K] extends new (...args: any[]) => infer T
               ? T
               : never;

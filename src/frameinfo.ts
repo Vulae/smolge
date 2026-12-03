@@ -1,4 +1,4 @@
-import { ECS, indexNumberArrayLerped, mapRange } from './index.ts';
+import { indexNumberArrayLerped, mapRange } from './index.ts';
 
 function now(): number {
     return performance.now() / 1000;
@@ -109,8 +109,4 @@ export class FrameInfo {
 
         ctx.restore();
     }
-
-    public static readonly SYSTEM_FRAME_INFO = new ECS.System([FrameInfo], (frameInfo) => {
-        frameInfo.startFrame();
-    });
 }
