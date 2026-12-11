@@ -55,7 +55,7 @@ export class FrameInfo {
     /**
      * Display frame info.
      * Will take up 2x1 area.
-     * @param autoPosition Automatically transforms ctx to display at top right of canvas.
+     * @param autoPosition Automatically transforms ctx to display at top right of canvas. @default true
      */
     public render(
         ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,

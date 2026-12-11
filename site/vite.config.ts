@@ -43,11 +43,17 @@ function bundleTsLib(libDir: string, rootName: string, output: string): void {
 }
 
 async function buildSmolgeDefs(): Promise<void> {
-    // I hate this ecosystem.
-    // When I use tsc on the root dir, it builds and the definitions dont have private or @internal stuff.
-    // But for some reason, no matter what settings I use, tsdown will ALWAYS include those.
-    // So for now, I'm just doing it in 2 steps using tsc to build definitions, then tsdown to merge them.
-    execSync('npx tsc --project ../ --noEmit false --outdir ../build/', { stdio: 'inherit' });
+    try {
+        // I hate this ecosystem.
+        // When I use tsc on the root dir, it builds and the definitions dont have private or @internal stuff.
+        // But for some reason, no matter what settings I use, tsdown will ALWAYS include those.
+        // So for now, I'm just doing it in 2 steps using tsc to build definitions, then tsdown to merge them.
+        execSync('npx tsc --project ../ --noEmit false --outdir ../build/', { stdio: 'inherit' });
+    } catch (err) {
+        console.error(err);
+        console.error('Failed to build smolge');
+        return;
+    }
     await tsdown.build({
         entry: {
             smolge: '../build/index.d.ts'
@@ -90,7 +96,7 @@ export default defineConfig({
                 run: async () => {
                     await buildSmolgeDefs();
                 },
-                delay: 1000,
+                delay: 500,
                 watchKind: ['add', 'change', 'unlink']
             }
         ])

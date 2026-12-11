@@ -1,4 +1,4 @@
-export type Constructor = new (...args: any[]) => any;
+export type Constructor = abstract new (...args: any[]) => any;
 
 export interface Instance {
     constructor: Function;
@@ -10,12 +10,12 @@ export type ConstructorFrom<T extends Instance> = T extends {
     ? J
     : never;
 
-export type InstanceFrom<T extends Constructor> = T extends new (...args: any[]) => infer J
+export type InstanceFrom<T extends Constructor> = T extends abstract new (...args: any[]) => infer J
     ? J
     : never;
 
-export type InstancesFrom<T extends Constructor[]> = {
-    [K in keyof T]: InstanceFrom<T[K]>;
+export type InstancesFrom<T extends readonly Constructor[]> = {
+    readonly [K in keyof T]: InstanceFrom<T[K]>;
 };
 
 const INVALID_CONSTRUCTORS: Function[] = [
@@ -81,16 +81,18 @@ export function throwInstancesInvalid(instances: Instance[]): void {
 }
 
 export type WorldOpts = {
-    /** Should have enabled for development */
+    /** Should have enabled for development @default false */
     readonly safetyChecks?: boolean;
-    /** Allow overwriting resources */
+    /** Allow overwriting resources @default false */
     readonly resourceAllowOverwrite?: boolean;
-    /** Allow appending components to an entity to overwrite matching components */
+    /** Allow appending components to an entity to overwrite matching components @default true */
     readonly entityComponentAppendOverwrite?: boolean;
-    /** If when removing a component, it must be required to exist before removing it */
+    /** If when removing a component, it must be required to exist before removing it @default false */
     readonly entityComponentRemoveRequired?: boolean;
-    /** Allow entities with no components */
+    /** Allow entities with no components @default 'remove' */
     readonly entityWithZeroComponents?: 'allowed' | 'remove' | 'throw';
+    /** When adding or removing components, also add their prototypes @default false */
+    readonly entityComponentPrototypes?: boolean;
 };
 
 export class World<const Stages extends string = string> {
@@ -104,6 +106,8 @@ export class World<const Stages extends string = string> {
     public readonly optEntityComponentRemoveRequired?: boolean;
     /** @internal */
     public readonly optEntityWithZeroComponents?: 'allowed' | 'remove' | 'throw';
+    /** @internal */
+    public readonly optEntityComponentPrototypes?: boolean;
 
     public constructor(
         opts: WorldOpts,
@@ -116,6 +120,7 @@ export class World<const Stages extends string = string> {
         this.optEntityComponentAppendOverwrite = opts.entityComponentAppendOverwrite ?? true;
         this.optEntityComponentRemoveRequired = opts.entityComponentRemoveRequired ?? false;
         this.optEntityWithZeroComponents = opts.entityWithZeroComponents ?? 'remove';
+        this.optEntityComponentPrototypes = opts.entityComponentPrototypes ?? false;
 
         this.stages = stages;
 
@@ -180,6 +185,14 @@ export class World<const Stages extends string = string> {
         return this.components.get(constructor)! as Map<number, InstanceFrom<T>>;
     }
 
+    private *iterPrototypes(constructor: Constructor): Generator<Constructor> {
+        while (constructor.name != '') {
+            yield constructor;
+            if (!this.optEntityComponentPrototypes) break;
+            constructor = Object.getPrototypeOf(constructor);
+        }
+    }
+
     /** @internal */
     public entityAppendComponents<const T extends Instance[]>(
         id: number,
@@ -192,11 +205,13 @@ export class World<const Stages extends string = string> {
             throw new Error(`Entity with id ${id} doesn't exist`);
         }
         for (const component of components) {
-            const map = this.componentsGetMap(component.constructor as Constructor);
-            if (!this.optEntityComponentAppendOverwrite && map.has(id)) {
-                throw new Error(`Entity already has component "${component.constructor.name}"`);
+            for (const constructor of this.iterPrototypes(component.constructor as Constructor)) {
+                const map = this.componentsGetMap(constructor);
+                if (!this.optEntityComponentAppendOverwrite && map.has(id)) {
+                    throw new Error(`Entity already has component "${constructor.name}"`);
+                }
+                map.set(id, component);
             }
-            map.set(id, component);
         }
         return new Entity(this, id, components);
     }
@@ -229,11 +244,13 @@ export class World<const Stages extends string = string> {
         }
 
         for (const component of components) {
-            const map = this.componentsGetMap(component);
-            if (!map.delete(id) && this.optEntityComponentRemoveRequired) {
-                throw new Error(
-                    `Cannot remove component "${component.name}" from an entity that doesnt have "${component.name}"`
-                );
+            for (const constructor of this.iterPrototypes(component)) {
+                const map = this.componentsGetMap(constructor);
+                if (!map.delete(id) && this.optEntityComponentRemoveRequired) {
+                    throw new Error(
+                        `Cannot remove component "${constructor.name}" from an entity that doesnt have that component`
+                    );
+                }
             }
         }
 
@@ -264,10 +281,17 @@ export class World<const Stages extends string = string> {
 
     private entityExtractComponents<const T extends Constructor[]>(
         id: number,
-        constructors: T
+        include: T,
+        exclude: Constructor[]
     ): InstancesFrom<T> | null {
         const components: Instance[] = [];
-        for (const constructor of constructors) {
+        for (const constructor of exclude) {
+            const map = this.componentsGetMap(constructor);
+            if (map.has(id)) {
+                return null;
+            }
+        }
+        for (const constructor of include) {
             const map = this.componentsGetMap(constructor);
             const component = map.get(id);
             if (component === undefined) {
@@ -278,15 +302,16 @@ export class World<const Stages extends string = string> {
         return components as InstancesFrom<T>;
     }
 
-    public entity<const T extends Constructor[]>(
+    public entity<const Q extends QueryEntity>(
         id: number,
-        query: T,
-        callbackfn?: (...components: InstancesFrom<T>) => unknown
-    ): Entity<InstancesFrom<T>> | null {
+        query: Q,
+        callbackfn?: (...components: InstancesFrom<QueryEntityInclude<Q>>) => unknown
+    ): Entity<InstancesFrom<QueryEntityInclude<Q>>> | null {
         if (!this.ids.has(id)) {
             throw new Error(`Entity with id ${id} doesn't exist`);
         }
-        const components = this.entityExtractComponents(id, query);
+        const [include, exclude] = entityQueryDeconstruct(query);
+        const components = this.entityExtractComponents(id, include, exclude);
         if (components === null) {
             return null;
         }
@@ -294,13 +319,14 @@ export class World<const Stages extends string = string> {
         return new Entity(this, id, components);
     }
 
-    public entities<const T extends Constructor[]>(
-        query: T,
-        callbackfn?: (...components: InstancesFrom<T>) => unknown
-    ): Entities<InstancesFrom<T>> {
+    public entities<const Q extends QueryEntity>(
+        query: Q,
+        callbackfn?: (...components: InstancesFrom<QueryEntityInclude<Q>>) => unknown
+    ): Entities<InstancesFrom<QueryEntityInclude<Q>>> {
+        const [include, exclude] = entityQueryDeconstruct(query);
         const entities = [];
         for (const id of this.ids.values()) {
-            const components = this.entityExtractComponents(id, query);
+            const components = this.entityExtractComponents(id, include, exclude);
             if (components === null) continue;
             callbackfn?.(...components);
             entities.push(new Entity(this, id, components));
@@ -337,6 +363,7 @@ export class World<const Stages extends string = string> {
             if (Array.isArray(arg)) {
                 return this.entities(arg);
             } else {
+                // @ts-ignore
                 return this.resource(arg);
             }
         });
@@ -397,10 +424,10 @@ export class Entity<const T extends readonly Instance[]> {
      * @param callbackfn If query is successful, callbackfn gets called with new components as rest
      * @returns Entity with new components
      */
-    public with<const A extends Constructor[]>(
-        query: A,
-        callbackfn?: (...components: InstancesFrom<A>) => unknown
-    ): Entity<InstancesFrom<A>> | null {
+    public query<const Q extends QueryEntity>(
+        query: Q,
+        callbackfn?: (...components: InstancesFrom<QueryEntityInclude<Q>>) => unknown
+    ): Entity<InstancesFrom<QueryEntityInclude<Q>>> | null {
         return this.world.entity(this.id, query, callbackfn);
     }
 
@@ -436,6 +463,14 @@ export class Entities<const T extends readonly Instance[]> {
         this.entities = entities;
     }
 
+    public get length(): number {
+        return this.entities.length;
+    }
+
+    public get(index: number): Entity<T> | undefined {
+        return this.entities[index];
+    }
+
     public *[Symbol.iterator](): Generator<Entity<T>> {
         yield* this.entities;
     }
@@ -447,15 +482,65 @@ export class Entities<const T extends readonly Instance[]> {
     }
 }
 
-type SystemQuery = (Constructor[] | Constructor)[];
+class _Exclude<T extends readonly Constructor[]> {
+    public readonly components: T;
+    public constructor(components: T) {
+        this.components = components;
+    }
+}
+
+export type Exclude<T extends readonly Constructor[]> = _Exclude<T>;
+
+export function Exclude<T extends readonly Constructor[]>(...components: T): Exclude<T> {
+    return new _Exclude(components);
+}
+
+type QueryResource = Constructor;
+type QueryEntity =
+    readonly Constructor[] | readonly [...(readonly Constructor[]), Exclude<Constructor[]>];
+type QueryEntityInclude<Q extends QueryEntity> = Q extends [...infer T, Exclude<Constructor[]>]
+    ? T extends readonly Constructor[]
+        ? T
+        : never
+    : Q extends [...infer T]
+      ? T extends readonly Constructor[]
+          ? T
+          : never
+      : never;
+type QueryEntityExclude<Q extends QueryEntity> = Q extends [...Constructor[], Exclude<infer T>]
+    ? T extends Constructor[]
+        ? T
+        : never
+    : [];
+function entityQueryDeconstruct<const Q extends QueryEntity>(
+    query: Q
+): [QueryEntityInclude<Q>, QueryEntityExclude<Q>] {
+    const excludeElem = query.at(-1);
+    if (excludeElem === undefined) {
+        // @ts-ignore
+        return [[], []];
+    }
+    if (excludeElem instanceof _Exclude) {
+        // @ts-ignore
+        return [query.slice(0, -1), excludeElem.components];
+    }
+    // @ts-ignore
+    return [query, []];
+}
+
+type SystemQuery = (QueryResource | QueryEntity)[];
 
 type SystemQueryCallbackFn<T extends SystemQuery> = (
     ...args: {
-        [K in keyof T]: T[K] extends Constructor[]
-            ? Entities<InstancesFrom<T[K]>>
-            : T[K] extends new (...args: any[]) => infer T
-              ? T
-              : never;
+        [K in keyof T]: T[K] extends readonly [...infer T, Exclude<Constructor[]>]
+            ? T extends Constructor[]
+                ? Entities<InstancesFrom<T>>
+                : never
+            : T[K] extends readonly Constructor[]
+              ? Entities<InstancesFrom<T[K]>>
+              : T[K] extends new (...args: any[]) => infer T
+                ? T
+                : never;
     }
 ) => unknown;
 

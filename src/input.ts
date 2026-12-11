@@ -69,12 +69,12 @@ export class Input<const Input extends string> {
         return this.checkSet(this.inputsJustReleased, input);
     }
 
-    private justPointerLocked: boolean = false;
-
     public requestPointerLock(): void {
         if (!this.pointerElement) return;
-        this.pointerElement.requestPointerLock();
-        this.justPointerLocked = true;
+        setTimeout(() => {
+            if (!this.pointerElement!.ownerDocument.hasFocus()) return;
+            this.pointerElement!.requestPointerLock();
+        }, 100);
     }
 
     public releasePointerLock(): void {
@@ -126,14 +126,6 @@ export class Input<const Input extends string> {
         }
         this.inputsJustReleasedAcc.clear();
 
-        // Fix for a bug causing Dx/Dy being super weird on start of pointer lock.
-        if (this.justPointerLocked) {
-            if (this.isPointerLocked()) {
-                this.justPointerLocked = false;
-            }
-            this.dxAcc = 0;
-            this.dyAcc = 0;
-        }
         this._dx = this.dxAcc;
         this._dy = this.dyAcc;
         this.dxAcc = 0;
@@ -211,9 +203,6 @@ export class Input<const Input extends string> {
             // TODO: Is this position correct? It should be relative to this.pointerElement
             self._x = ev.offsetX;
             self._y = ev.offsetY;
-            // FIXME: For some reason ev.movement is wayyy wrong if pointer locked or not.
-            // I tried changing { unadjustedMovement } but that doesn't make a difference.
-            // Only wrong on firefox too, chromium is just fine.
             self.dxAcc += ev.movementX;
             self.dyAcc += ev.movementY;
         });
@@ -233,7 +222,7 @@ export class Input<const Input extends string> {
     /**
      * Display input info.
      * Will take up area a width of 1, and height depending on the amount of inputs.
-     * @param autoPosition Automatically transforms ctx to display at bottom left of canvas.
+     * @param autoPosition Automatically transforms ctx to display at bottom left of canvas. @default true
      */
     public render(
         ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,

@@ -20,8 +20,8 @@
     import { createConsoleProxy, type ConsoleMessage } from './consoleProxy';
 
     let executing = $state(false);
-
-    function makeSendable(value: any, seen: WeakSet<any> = new WeakSet(), depth: number = 0): any {
+    
+    function makeSendable(value: any, seen: Set<any> = new Set(), depth: number = 0): any {
         const MAX_DEPTH: number = 100;
         if (depth > MAX_DEPTH) {
             return '<max depth exceeded>';
@@ -79,6 +79,8 @@
             }
             seen.add(value);
         }
+
+        seen = new Set(seen);
 
         if (Array.isArray(value)) {
             return value.map((item) => makeSendable(item, seen, depth + 1));

@@ -37,13 +37,17 @@
 
     import ExamplePlayerControllerEcs from '../../../examples/PlayerControllerEcs.ts?raw';
     import ExamplePlayerController from '../../../examples/PlayerController.ts?raw';
+    import ExamplePhysics from '../../../examples/Physics.ts?raw';
+    import ExampleSuika from "../../../examples/Suika.ts?raw";
 
     const examples = {
         'Player Controller': ExamplePlayerController,
         'Player Controller - ECS': ExamplePlayerControllerEcs,
+        Physics: ExamplePhysics,
+        Suika: ExampleSuika,
         empty: "console.log('Hello, World!');\n"
     };
-    let selectedExample: keyof typeof examples = $state('Player Controller');
+    let selectedExample: keyof typeof examples = $state('Physics');
 
     let element = $state<HTMLDivElement>();
     let frame = $state<HTMLIFrameElement>();
@@ -68,7 +72,7 @@
     ]);
 
     const compilerOptions: ts.CompilerOptions = {
-        target: ts.ScriptTarget.ESNext,
+        target: ts.ScriptTarget.ES2025,
         module: ts.ModuleKind.CommonJS,
         baseUrl: '/',
         lib: ['lib.es2025.full.d.ts'],

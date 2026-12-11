@@ -67,8 +67,8 @@ const render = () => {
 
     // Init ctx
     if (canvas.width != canvas.clientWidth || canvas.height != canvas.clientHeight) {
-        ctx.canvas.width = ctx.canvas.clientWidth;
-        ctx.canvas.height = ctx.canvas.clientHeight;
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
     }
 
     ctx.reset();

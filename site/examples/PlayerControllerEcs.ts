@@ -59,8 +59,8 @@ class Player {
 const SYSTEM_RENDER_SETUP = new ECS.System([CanvasRenderingContext2D], (ctx) => {
     const canvas = ctx.canvas;
     if (canvas.width != canvas.clientWidth || canvas.height != canvas.clientHeight) {
-        ctx.canvas.width = ctx.canvas.clientWidth;
-        ctx.canvas.height = ctx.canvas.clientHeight;
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
     }
 
     ctx.reset();
