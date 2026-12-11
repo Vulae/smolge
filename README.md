@@ -7,6 +7,7 @@ Includes:
 - Simple [Entity Component System](https://en.wikipedia.org/wiki/Entity_component_system)
 - Keyboard & mouse input
 - Texture atlas
+- Simple 2d physics utility functions
 
 TODO:
 
